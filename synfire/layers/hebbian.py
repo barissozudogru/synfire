@@ -42,7 +42,15 @@ def _kmeans_plus_plus_init(
         new_dists = np.sum((data - prototypes[i - 1]) ** 2, axis=1)
         min_dists = np.minimum(min_dists, new_dists)
         total = min_dists.sum()
-        probs = np.ones(n) / n if total < 1e-12 else min_dists / total
+        # Squared distances can overflow even when the input data itself is
+        # finite. In that case the usual normalization would produce NaN
+        # probabilities from inf / inf. A uniform choice preserves a valid
+        # k-means++ initialization without coercing the input data.
+        probs = (
+            np.ones(n) / n
+            if not np.isfinite(total) or total < 1e-12
+            else min_dists / total
+        )
         idx = rng.choice(n, p=probs)
         prototypes[i] = data[idx]
 

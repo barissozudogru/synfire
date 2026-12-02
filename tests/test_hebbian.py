@@ -22,6 +22,14 @@ def _make_clustered_data(rng, n_per_cluster=100):
 
 
 class TestHebbianInit:
+    def test_finite_extreme_values_do_not_create_nan_sampling_probabilities(self):
+        data = np.array([[1e200], [-1e200], [2e200]], dtype=np.float64)
+        config = HebbianConfig(n_prototypes=2, seed=0)
+
+        state = init_hebbian(data, config)
+
+        assert np.all(np.isfinite(state.prototypes))
+
     def test_array_like_data_is_converted_before_validation(self):
         state = init_hebbian([[0.0, 0.0], [1.0, 1.0]], HebbianConfig(n_prototypes=1))
 
