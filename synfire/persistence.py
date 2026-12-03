@@ -26,6 +26,13 @@ from synfire.layers.hebbian import HebbianState
 from synfire.pipeline.anomaly import AnomalyScaler
 
 
+def _json_default(value: object) -> object:
+    """Convert NumPy scalar config values to their JSON-native equivalents."""
+    if isinstance(value, np.generic):
+        return value.item()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def _config_to_dict(config: SynfireConfig) -> dict:
     """Serialize SynfireConfig to a JSON-compatible dict."""
     return {
@@ -135,7 +142,7 @@ def save_pipeline(pipeline: SynfirePipeline, path: str | Path) -> None:
     arrays: dict[str, NDArray] = {}
 
     # Config as JSON bytes
-    config_json = json.dumps(_config_to_dict(pipeline.config))
+    config_json = json.dumps(_config_to_dict(pipeline.config), default=_json_default)
     arrays["config_json"] = np.frombuffer(config_json.encode("utf-8"), dtype=np.uint8)
 
     # FF stack layers
@@ -167,7 +174,7 @@ def save_pipeline(pipeline: SynfirePipeline, path: str | Path) -> None:
             "layer_norm": layer.config.layer_norm,
             "negative_strategy": layer.config.negative_strategy,
         })
-    lc_json = json.dumps(layer_configs)
+    lc_json = json.dumps(layer_configs, default=_json_default)
     arrays["layer_configs_json"] = np.frombuffer(lc_json.encode("utf-8"), dtype=np.uint8)
     arrays["n_layers"] = np.array([len(stack.layers)])
 
