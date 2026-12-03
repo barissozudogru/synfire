@@ -15,6 +15,20 @@ def small_config():
 
 
 class TestPersistence:
+    def test_save_load_accepts_numpy_integer_window_config(self, sine_series, tmp_path):
+        config = SynfireConfig(
+            window=WindowConfig(window_size=np.int64(20), stride=np.int64(1)),
+            ff_stack=FFStackConfig(layer_dims=(32, 16), lr=0.01, epochs_per_layer=30),
+            hebbian=HebbianConfig(n_prototypes=4, epochs=10),
+        )
+        pipeline = SynfirePipeline(config).fit(sine_series)
+        save_path = tmp_path / "numpy-integer-model.npz"
+
+        pipeline.save(save_path)
+
+        loaded = SynfirePipeline.load(save_path)
+        assert loaded.config.window == config.window
+
     def test_save_load_roundtrip(self, sine_series, small_config, tmp_path):
         pipeline = SynfirePipeline(small_config)
         pipeline.fit(sine_series)
