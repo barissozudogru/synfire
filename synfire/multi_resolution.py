@@ -87,10 +87,12 @@ class MultiResolutionPipeline:
                 raise ValueError("weights must be finite")
             if any(w < 0 for w in weights):
                 raise ValueError("weights must be non-negative")
-            total = sum(weights)
-            if total <= 0:
+            scale = max(weights)
+            if scale <= 0:
                 raise ValueError("weights must sum to a positive value")
-            self._weights = [w / total for w in weights]
+            scaled_weights = [w / scale for w in weights]
+            total = sum(scaled_weights)
+            self._weights = [w / total for w in scaled_weights]
         else:
             n = len(self.window_sizes)
             self._weights = [1.0 / n] * n

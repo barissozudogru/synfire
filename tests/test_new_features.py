@@ -901,6 +901,11 @@ class TestMultiResolutionPipeline:
         assert sum(mr._weights) == pytest.approx(1.0)
         assert mr._weights[1] > mr._weights[0]
 
+    def test_large_finite_weights_normalize_without_overflow(self):
+        mr = MultiResolutionPipeline(window_sizes=[8, 16], weights=[1e308, 1e308])
+
+        assert mr._weights == pytest.approx([0.5, 0.5])
+
     def test_weights_length_mismatch_rejected(self):
         with pytest.raises(ValueError, match="weights length"):
             MultiResolutionPipeline(window_sizes=[8, 16, 32], weights=[0.5, 0.5])
