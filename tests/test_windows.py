@@ -269,6 +269,20 @@ class TestNormalization:
         assert np.all(normed >= -1e-10)
         assert np.all(normed <= 1.0 + 1e-10)
 
+    @pytest.mark.parametrize(
+        ("method", "expected"),
+        [
+            ("zscore", [[-1.0, 1.0]]),
+            ("minmax", [[0.0, 1.0]]),
+        ],
+    )
+    def test_large_finite_values_normalize_without_overflow(self, method, expected):
+        windows = np.array([[1.0e308, 1.1e308]])
+
+        normed = normalize_windows(windows, NormConfig(method=method))
+
+        np.testing.assert_allclose(normed, expected, rtol=1e-7, atol=1e-7)
+
     def test_unknown_method_raises(self, sine_series):
         with pytest.raises(ValueError, match="method must be"):
             NormConfig(method="invalid")

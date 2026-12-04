@@ -37,17 +37,23 @@ def normalize_windows(windows: NDArray, config: NormConfig | None = None) -> NDA
     # large float32/float16 values cannot overflow before normalization.
     calculation_dtype = np.result_type(windows.dtype, np.float64)
     calculation_windows = windows.astype(calculation_dtype, copy=False)
+    # Scale each row before computing statistics. This keeps reductions and
+    # ranges finite even when the original values are near float64's limit.
+    scale = np.max(np.abs(calculation_windows), axis=1, keepdims=True)
+    scale = np.where(scale == 0, 1, scale)
+    calculation_windows = calculation_windows / scale
+    scaled_eps = config.eps / scale
 
     if config.method == "zscore":
         mean = np.mean(calculation_windows, axis=1, keepdims=True)
         std = np.std(calculation_windows, axis=1, keepdims=True)
         numerator = calculation_windows - mean
-        denominator = std + config.eps
+        denominator = std + scaled_eps
     elif config.method == "minmax":
         wmin = np.min(calculation_windows, axis=1, keepdims=True)
         wmax = np.max(calculation_windows, axis=1, keepdims=True)
         numerator = calculation_windows - wmin
-        denominator = wmax - wmin + config.eps
+        denominator = wmax - wmin + scaled_eps
     else:
         raise ValueError(f"Unknown normalization method: {config.method}")
 
