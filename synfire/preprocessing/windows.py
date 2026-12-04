@@ -94,8 +94,10 @@ def make_random_pairs(
 
     n = len(windows)
 
-    if n <= 1:
-        return windows, windows.copy()
+    if n < 2:
+        # A negative pair must contain two distinct windows. With fewer than
+        # two inputs there is no valid pair to return.
+        return windows[:0], windows[:0].copy()
 
     if min_gap == 0:
         # Negative pairs still need to use a different window. A zero gap

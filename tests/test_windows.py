@@ -164,12 +164,10 @@ class TestRandomPairsEdgeCases:
         with pytest.raises(ValueError, match="min_gap must be an integer"):
             make_random_pairs(windows, rng, min_gap=min_gap)
 
-    def test_n_equals_1_returns_copy(self, rng):
+    def test_n_equals_1_returns_no_invalid_self_pairs(self, rng):
         windows = np.array([[1.0, 2.0, 3.0]])
         left, right = make_random_pairs(windows, rng, min_gap=5)
-        np.testing.assert_array_equal(left, windows)
-        np.testing.assert_array_equal(right, windows)
-        # Verify it's a copy, not the same object
+        assert left.shape == right.shape == (0, 3)
         assert right is not left
 
     def test_n_less_than_2_min_gap_relaxes_constraint(self, rng):
