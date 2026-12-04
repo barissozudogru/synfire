@@ -77,7 +77,7 @@ def localize_anomalies(
         raise ValueError("scores must contain real numeric values")
     try:
         scores = np.asarray(raw_scores, dtype=np.float64)
-    except (TypeError, ValueError) as exc:
+    except (OverflowError, TypeError, ValueError) as exc:
         raise ValueError("scores must contain real numeric values") from exc
     if scores.ndim != 1:
         raise ValueError(f"scores must be 1D, got ndim={scores.ndim}")
