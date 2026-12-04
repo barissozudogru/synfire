@@ -38,6 +38,13 @@ def test_object_values_that_only_coerce_to_float_are_rejected():
         localize_anomalies(scores, threshold=1.5)
 
 
+def test_unrepresentable_numeric_object_scores_raise_value_error():
+    scores = np.array([10**1000], dtype=object)
+
+    with pytest.raises(ValueError, match="real numeric"):
+        localize_anomalies(scores, threshold=0.5)
+
+
 @pytest.mark.parametrize(
     "scores",
     [np.array([False, True]), np.array([False, True], dtype=object)],
