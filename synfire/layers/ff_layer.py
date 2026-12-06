@@ -125,7 +125,9 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError("activations must contain real numeric values")
     if not np.isfinite(activations).all():
         raise ValueError("activations must contain only finite values")
-    return backend.mean(activations**2, axis=1)
+    calculation_dtype = np.result_type(activations.dtype, np.float64)
+    calculation_activations = activations.astype(calculation_dtype, copy=False)
+    return backend.mean(calculation_activations**2, axis=1)
 
 
 def compute_loss(

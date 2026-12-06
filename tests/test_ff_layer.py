@@ -52,6 +52,13 @@ class TestForwardAndGoodness:
 
         np.testing.assert_allclose(scores, [2.5])
 
+    def test_goodness_promotes_float32_before_squaring(self):
+        activations = np.array([[1e20, 1e20]], dtype=np.float32)
+
+        scores = goodness(activations)
+
+        np.testing.assert_allclose(scores, [1e40])
+
     @pytest.mark.parametrize(
         ("x", "message"),
         [
