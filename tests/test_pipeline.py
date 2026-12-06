@@ -13,6 +13,7 @@ from synfire.core.config import (
 from synfire.layers.ff_layer import forward, goodness, init_layer, train_layer
 from synfire.pipeline.anomaly import (
     _build_transition_matrix,
+    _normalize_batch,
     anomaly_scores,
     anomaly_scores_decomposed,
     fit_anomaly_scaler,
@@ -31,6 +32,12 @@ def test_transition_matrix_active_rows_are_normalized_exactly():
     transition = _build_transition_matrix(labels, n_prototypes=2)
 
     np.testing.assert_array_equal(transition.sum(axis=1), [1.0, 1.0])
+
+
+def test_batch_normalization_handles_finite_values_with_overflowing_range():
+    values = np.array([-1e308, 1e308])
+
+    np.testing.assert_array_equal(_normalize_batch(values), [0.0, 1.0])
 
 
 class TestPhase0Integration:
