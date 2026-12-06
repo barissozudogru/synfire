@@ -113,6 +113,10 @@ class TestForwardAndGoodness:
         with pytest.raises(ValueError, match=r"activations must be 2D"):
             goodness(np.ones(32))
 
+    def test_goodness_rejects_zero_hidden_units(self):
+        with pytest.raises(ValueError, match="at least one hidden unit"):
+            goodness(np.empty((2, 0)))
+
     @pytest.mark.parametrize("invalid_value", [np.nan, np.inf, -np.inf])
     def test_goodness_rejects_non_finite_input(self, invalid_value):
         activations = np.zeros((1, 2))

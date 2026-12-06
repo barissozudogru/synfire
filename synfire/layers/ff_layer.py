@@ -119,6 +119,8 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError(
             f"activations must be 2D with shape (batch, hidden_dim), got ndim={activations.ndim}"
         )
+    if activations.shape[1] == 0:
+        raise ValueError("activations must contain at least one hidden unit")
     if not np.issubdtype(activations.dtype, np.number) or np.issubdtype(
         activations.dtype, np.complexfloating
     ):
