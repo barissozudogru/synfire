@@ -140,7 +140,8 @@ class StreamingScorer:
                     "All calls to score_point must supply the same number of channels."
                 )
 
-        self._buffer.append(arr)
+        # Keep the ingested point stable if the caller later mutates its array.
+        self._buffer.append(arr.copy())
         self._points_seen += 1
 
         if len(self._buffer) < self._window_size + self._stride:
