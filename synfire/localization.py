@@ -94,7 +94,10 @@ def localize_anomalies(
     else:
         if isinstance(threshold, bool) or not isinstance(threshold, Real):
             raise ValueError(f"threshold must be a real number, got {threshold!r}")
-        threshold = float(threshold)
+        try:
+            threshold = float(threshold)
+        except OverflowError as exc:
+            raise ValueError(f"threshold must be finite, got {threshold}") from exc
 
     if not np.isfinite(threshold):
         raise ValueError(f"threshold must be finite, got {threshold}")
