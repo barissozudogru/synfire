@@ -125,7 +125,7 @@ def _normalize_batch(arr: NDArray) -> NDArray:
         return np.zeros_like(arr)
 
     rng = arr.max() - arr.min()
-    if rng < 1e-12:
+    if rng == 0:
         return np.zeros_like(arr)
     return (arr - arr.min()) / rng
 
