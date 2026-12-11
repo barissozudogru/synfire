@@ -125,6 +125,8 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError("activations must contain real numeric values")
     if not np.isfinite(activations).all():
         raise ValueError("activations must contain only finite values")
+    if np.issubdtype(activations.dtype, np.integer):
+        activations = activations.astype(np.float64)
     return backend.mean(activations**2, axis=1)
 
 
