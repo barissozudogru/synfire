@@ -133,6 +133,11 @@ class TestForwardAndGoodness:
         g = goodness(h)
         assert np.all(g >= 0)
 
+    def test_goodness_promotes_integer_values_before_squaring(self):
+        activations = np.array([[2**32, 0]], dtype=np.int64)
+
+        np.testing.assert_allclose(goodness(activations), [2**63])
+
 
 class TestComputeLoss:
     def test_loss_finite(self):
