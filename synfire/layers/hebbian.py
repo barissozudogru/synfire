@@ -125,11 +125,18 @@ def _pairwise_sq_distances(x: NDArray, prototypes: NDArray) -> NDArray:
         p_sq = np.sum(prototypes_calculation ** 2, axis=1, keepdims=True).T
         dists = x_sq + p_sq - 2.0 * (x_calculation @ prototypes_calculation.T)
 
-    invalid = ~np.isfinite(dists)
-    if np.any(invalid):
+    # The norm identity also loses precision when two large vectors are close:
+    # their squared norms nearly cancel even though the result remains finite.
+    # Recompute pairs whose result is within roundoff of that cancellation.
+    with np.errstate(over="ignore", invalid="ignore"):
+        eps = np.finfo(calculation_dtype).eps
+        feature_count = x_calculation.shape[1]
+        uncertainty = (4.0 * (feature_count + 2) * eps) * (x_sq + p_sq)
+    unstable = ~np.isfinite(dists) | (dists <= uncertainty)
+    if np.any(unstable):
         # Recompute only unstable pairs from their differences. This avoids
         # materializing the full broadcast tensor for the normal case.
-        rows, cols = np.nonzero(invalid)
+        rows, cols = np.nonzero(unstable)
         with np.errstate(over="ignore", invalid="ignore"):
             for row, col in zip(rows, cols, strict=True):
                 difference = x_calculation[row] - prototypes_calculation[col]

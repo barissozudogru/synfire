@@ -196,6 +196,26 @@ class TestDistances:
 
         np.testing.assert_array_equal(dists, [[0.0]])
 
+    def test_pairwise_sq_distances_preserves_small_differences_at_large_scale(self):
+        x = np.array([[1e150, 1e150]])
+        offset = 1e140
+        prototypes = np.array([[1e150, 1e150], [1e150 + offset, 1e150]])
+
+        dists = _pairwise_sq_distances(x, prototypes)
+
+        expected_distance = (prototypes[1, 0] - x[0, 0]) ** 2
+        np.testing.assert_array_equal(dists, [[0.0, expected_distance]])
+
+    def test_pairwise_sq_distances_accounts_for_high_dimensional_cancellation(self):
+        x = np.full((1, 1024), 1e150)
+        prototypes = x.copy()
+        prototypes[0, :16] += 1e142
+
+        dists = _pairwise_sq_distances(x, prototypes)
+
+        expected_distance = np.sum((prototypes[0] - x[0]) ** 2)
+        np.testing.assert_array_equal(dists, [[expected_distance]])
+
 
 
 class TestKmeansPlusPlusEdgeCases:
