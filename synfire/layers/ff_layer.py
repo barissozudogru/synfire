@@ -537,6 +537,12 @@ def train_layer(
     n = len(x_pos)
     if n == 0 or len(x_neg) == 0:
         raise ValueError("x_pos and x_neg must contain at least one sample")
+    for name, values in (("x_pos", x_pos), ("x_neg", x_neg)):
+        if values.ndim != 2 or values.shape[1] != config.input_dim:
+            raise ValueError(
+                f"{name} must have shape (batch, {config.input_dim}), "
+                f"got {values.shape}"
+            )
     if len(x_pos) != len(x_neg):
         raise ValueError(
             "x_pos and x_neg must contain the same number of samples, "
