@@ -268,6 +268,20 @@ class TestGradientCorrectness:
 
 
 class TestTrainLayer:
+    @pytest.mark.parametrize("invalid_name", ["x_pos", "x_neg"])
+    def test_feature_dimension_mismatch_raises_clear_error(self, invalid_name):
+        config = FFLayerConfig(input_dim=2, hidden_dim=2, epochs=1, batch_size=2)
+        state = init_layer(config)
+        x_pos = np.ones((1, 2))
+        x_neg = np.ones((1, 2))
+        if invalid_name == "x_pos":
+            x_pos = np.ones((1, 3))
+        else:
+            x_neg = np.ones((1, 3))
+
+        with pytest.raises(ValueError, match=rf"{invalid_name} must have shape \(batch, 2\)"):
+            train_layer(state, x_pos, x_neg)
+
     def test_mismatched_positive_and_negative_batches_raise_clear_error(self):
         config = FFLayerConfig(input_dim=2, hidden_dim=2, epochs=1, batch_size=2)
         state = init_layer(config)
