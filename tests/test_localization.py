@@ -111,6 +111,13 @@ class TestLocalizeAnomaliesFixedThreshold:
 class TestLocalizeAnomaliesPercentileThreshold:
     """Tests using a percentile-derived threshold."""
 
+    def test_percentile_handles_finite_scores_with_overflowing_range(self):
+        scores = np.array([-1e308, 1e308])
+
+        segments = localize_anomalies(scores, percentile=50)
+
+        assert [(segment.start_idx, segment.end_idx) for segment in segments] == [(1, 2)]
+
     def test_percentile_95_top_five_percent(self):
         rng = np.random.default_rng(42)
         scores = rng.uniform(0, 1, 200).astype(np.float64)
