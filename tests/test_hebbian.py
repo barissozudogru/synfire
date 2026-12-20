@@ -22,6 +22,10 @@ def _make_clustered_data(rng, n_per_cluster=100):
 
 
 class TestHebbianInit:
+    def test_init_rejects_zero_features(self):
+        with pytest.raises(ValueError, match="data must contain at least one feature"):
+            init_hebbian(np.empty((3, 0)), HebbianConfig(n_prototypes=2))
+
     def test_finite_extreme_values_do_not_create_nan_sampling_probabilities(self):
         data = np.array([[1e200], [-1e200], [2e200]], dtype=np.float64)
         config = HebbianConfig(n_prototypes=2, seed=0)
@@ -195,6 +199,49 @@ class TestDistances:
         dists = _pairwise_sq_distances(values, values)
 
         np.testing.assert_array_equal(dists, [[0.0]])
+
+    def test_pairwise_sq_distances_preserves_small_differences_at_large_scale(self):
+        x = np.array([[1e150, 1e150]])
+        offset = 1e140
+        prototypes = np.array([[1e150, 1e150], [1e150 + offset, 1e150]])
+
+        dists = _pairwise_sq_distances(x, prototypes)
+
+        expected_distance = (prototypes[1, 0] - x[0, 0]) ** 2
+        np.testing.assert_array_equal(dists, [[0.0, expected_distance]])
+
+    def test_pairwise_sq_distances_accounts_for_high_dimensional_cancellation(self):
+        x = np.full((1, 1024), 1e150)
+        prototypes = x.copy()
+        prototypes[0, :16] += 1e142
+
+        dists = _pairwise_sq_distances(x, prototypes)
+
+        expected_distance = np.sum((prototypes[0] - x[0]) ** 2)
+        np.testing.assert_array_equal(dists, [[expected_distance]])
+
+    def test_assign_preserves_nearest_prototype_when_distances_overflow(self):
+        prototypes = np.array([[2e200], [1e200]])
+        state = HebbianState(prototypes, HebbianConfig(n_prototypes=2))
+
+        labels = assign(state, np.array([[0.0]]))
+
+        np.testing.assert_array_equal(labels, [1])
+
+    @pytest.mark.skipif(
+        np.finfo(np.longdouble).max <= np.finfo(np.float64).max,
+        reason="longdouble has no wider finite range than float64 on this platform",
+    )
+    def test_assign_preserves_nearest_prototype_for_wide_longdouble(self):
+        prototypes = np.array(
+            [[np.longdouble("2e400")], [np.longdouble("1e400")]],
+            dtype=np.longdouble,
+        )
+        state = HebbianState(prototypes, HebbianConfig(n_prototypes=2))
+
+        labels = assign(state, np.array([[np.longdouble(0)]], dtype=np.longdouble))
+
+        np.testing.assert_array_equal(labels, [1])
 
 
 

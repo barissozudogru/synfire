@@ -74,6 +74,8 @@ def init_hebbian(data: NDArray, config: HebbianConfig) -> HebbianState:
     if data.ndim != 2:
         raise ValueError(f"data must be 2D with shape (batch, features), got ndim={data.ndim}")
     _validate_real_finite(data, "data")
+    if data.shape[1] == 0:
+        raise ValueError("data must contain at least one feature")
     if config.n_prototypes > len(data):
         raise ValueError(
             f"n_prototypes ({config.n_prototypes}) must not exceed the number of "
@@ -125,15 +127,22 @@ def _pairwise_sq_distances(x: NDArray, prototypes: NDArray) -> NDArray:
         p_sq = np.sum(prototypes_calculation ** 2, axis=1, keepdims=True).T
         dists = x_sq + p_sq - 2.0 * (x_calculation @ prototypes_calculation.T)
 
-    invalid = ~np.isfinite(dists)
-    if np.any(invalid):
-        # Recompute only unstable pairs from their differences. This avoids
-        # materializing the full broadcast tensor for the normal case.
-        rows, cols = np.nonzero(invalid)
+    # The norm identity also loses precision when two large vectors are close:
+    # their squared norms nearly cancel even though the result remains finite.
+    # Recompute pairs whose result is within roundoff of that cancellation.
+    with np.errstate(over="ignore", invalid="ignore"):
+        eps = np.finfo(calculation_dtype).eps
+        feature_count = x_calculation.shape[1]
+        uncertainty = (4.0 * (feature_count + 2) * eps) * (x_sq + p_sq)
+    unstable = ~np.isfinite(dists) | (dists <= uncertainty)
+    if np.any(unstable):
+        # Recompute only affected pairs. Work by row so temporary storage stays
+        # bounded by the prototype matrix even for a batch of repeated inputs.
         with np.errstate(over="ignore", invalid="ignore"):
-            for row, col in zip(rows, cols, strict=True):
-                difference = x_calculation[row] - prototypes_calculation[col]
-                dists[row, col] = np.sum(difference * difference)
+            for row in np.flatnonzero(np.any(unstable, axis=1)):
+                cols = np.flatnonzero(unstable[row])
+                difference = x_calculation[row] - prototypes_calculation[cols]
+                dists[row, cols] = np.sum(difference * difference, axis=1)
     np.maximum(dists, 0.0, out=dists)
     return dists
 
@@ -148,8 +157,24 @@ def assign(state: HebbianState, x: NDArray) -> NDArray:
     Returns:
         Cluster indices of shape (batch,).
     """
-    dists = _pairwise_sq_distances(x, state.prototypes)
-    return np.argmin(dists, axis=1)
+    x = np.asarray(x)
+    prototypes = np.asarray(state.prototypes)
+    dists = _pairwise_sq_distances(x, prototypes)
+    labels = np.argmin(dists, axis=1)
+
+    # Squared distances can overflow for every prototype even though the
+    # relative distances are well-defined. Rescale those rows by one common
+    # factor before comparing so the nearest prototype is still selected.
+    for row in np.flatnonzero(~np.isfinite(dists).any(axis=1)):
+        scale = max(
+            np.max(np.abs(x[row])),
+            np.max(np.abs(prototypes)),
+            1.0,
+        )
+        difference = x[row] / scale - prototypes / scale
+        scaled_dists = np.sum(difference * difference, axis=1)
+        labels[row] = int(np.argmin(scaled_dists))
+    return labels
 
 
 def distances_to_prototypes(state: HebbianState, x: NDArray) -> NDArray:

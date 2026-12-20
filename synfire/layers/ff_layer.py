@@ -119,13 +119,17 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError(
             f"activations must be 2D with shape (batch, hidden_dim), got ndim={activations.ndim}"
         )
+    if activations.shape[1] == 0:
+        raise ValueError("activations must contain at least one hidden unit")
     if not np.issubdtype(activations.dtype, np.number) or np.issubdtype(
         activations.dtype, np.complexfloating
     ):
         raise ValueError("activations must contain real numeric values")
     if not np.isfinite(activations).all():
         raise ValueError("activations must contain only finite values")
-    return backend.mean(activations**2, axis=1)
+    calculation_dtype = np.result_type(activations.dtype, np.float64)
+    calculation_activations = activations.astype(calculation_dtype, copy=False)
+    return backend.mean(calculation_activations**2, axis=1)
 
 
 def compute_loss(
@@ -534,15 +538,15 @@ def train_layer(
     schedule = config.lr_schedule
     warmup_fraction = config.lr_warmup_fraction
     batch_size = config.batch_size
-    n = len(x_pos)
-    if n == 0 or len(x_neg) == 0:
-        raise ValueError("x_pos and x_neg must contain at least one sample")
     for name, values in (("x_pos", x_pos), ("x_neg", x_neg)):
         if values.ndim != 2 or values.shape[1] != config.input_dim:
             raise ValueError(
                 f"{name} must have shape (batch, {config.input_dim}), "
                 f"got {values.shape}"
             )
+    n = len(x_pos)
+    if n == 0 or len(x_neg) == 0:
+        raise ValueError("x_pos and x_neg must contain at least one sample")
     if len(x_pos) != len(x_neg):
         raise ValueError(
             "x_pos and x_neg must contain the same number of samples, "

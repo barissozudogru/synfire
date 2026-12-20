@@ -186,6 +186,22 @@ def test_strided_streaming_reports_multivariate_readiness_and_cadence():
     assert "window_size + 1" not in StreamingScorer.__doc__
 
 
+def test_score_point_buffers_a_snapshot_of_array_input(fitted_pipeline):
+    values = [np.array([float(i)]) for i in range(11)]
+    expected_scorer = StreamingScorer(fitted_pipeline)
+    expected = [expected_scorer.score_point(value) for value in values]
+
+    actual_scorer = StreamingScorer(fitted_pipeline)
+    mutable_value = np.array([0.0])
+    for i in range(11):
+        value = mutable_value if i == 0 else np.array([float(i)])
+        actual = actual_scorer.score_point(value)
+        if i == 0:
+            mutable_value[0] = 1000.0
+
+    assert actual == expected[-1]
+
+
 class TestReset:
     """Tests for the reset() method."""
 
