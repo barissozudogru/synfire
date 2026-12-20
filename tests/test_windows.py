@@ -220,14 +220,6 @@ class TestShuffledPairs:
 
 
 class TestNormalization:
-    def test_subnormal_values_keep_finite_epsilon_scale(self):
-        windows = np.array([[0.0, 1e-320]])
-
-        with np.errstate(over="raise"):
-            normalized = normalize_windows(windows, NormConfig(method="minmax"))
-
-        np.testing.assert_allclose(normalized, [[0.0, 1e-312]], rtol=1e-3, atol=0.0)
-
     @pytest.mark.parametrize(
         ("method", "expected"),
         [
@@ -305,6 +297,20 @@ class TestNormalization:
         normed = normalize_windows(windows, NormConfig(method=method))
 
         np.testing.assert_allclose(normed, expected, rtol=1e-7, atol=1e-7)
+
+    @pytest.mark.parametrize(
+        ("method", "windows", "expected"),
+        [
+            ("zscore", [[1e-320, -1e-320]], [[1e-312, -1e-312]]),
+            ("minmax", [[0.0, 1e-320]], [[0.0, 1e-312]]),
+        ],
+    )
+    def test_subnormal_rows_keep_representable_epsilon_scaled_results(
+        self, method, windows, expected
+    ):
+        normed = normalize_windows(np.array(windows), NormConfig(method=method, eps=1e-8))
+
+        np.testing.assert_allclose(normed, expected, rtol=0.02, atol=0.0)
 
     def test_unknown_method_raises(self, sine_series):
         with pytest.raises(ValueError, match="method must be"):

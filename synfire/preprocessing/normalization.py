@@ -41,23 +41,22 @@ def normalize_windows(windows: NDArray, config: NormConfig | None = None) -> NDA
     # ranges finite even when the original values are near float64's limit.
     scale = np.max(np.abs(calculation_windows), axis=1, keepdims=True)
     scale = np.where(scale == 0, 1, scale)
-    original_windows = calculation_windows
     calculation_windows = calculation_windows / scale
     with np.errstate(over="ignore"):
         scaled_eps = config.eps / scale
-    overflowed_eps = ~np.isfinite(scaled_eps)
-    scaled_eps = np.where(overflowed_eps, 0, scaled_eps)
 
     if config.method == "zscore":
         mean = np.mean(calculation_windows, axis=1, keepdims=True)
         std = np.std(calculation_windows, axis=1, keepdims=True)
         numerator = calculation_windows - mean
-        denominator = std + scaled_eps
+        base_denominator = std
+        denominator = base_denominator + scaled_eps
     elif config.method == "minmax":
         wmin = np.min(calculation_windows, axis=1, keepdims=True)
         wmax = np.max(calculation_windows, axis=1, keepdims=True)
         numerator = calculation_windows - wmin
-        denominator = wmax - wmin + scaled_eps
+        base_denominator = wmax - wmin
+        denominator = base_denominator + scaled_eps
     else:
         raise ValueError(f"Unknown normalization method: {config.method}")
 
@@ -65,19 +64,15 @@ def normalize_windows(windows: NDArray, config: NormConfig | None = None) -> NDA
     # eps=0 is explicitly requested, rather than returning NaN from 0 / 0.
     denominator = np.where(denominator == 0, 1, denominator)
     normalized = numerator / denominator
+    # When epsilon divided by a subnormal row scale overflows, compute those
+    # rows in the original scale so representable small results are retained.
+    overflowed_eps = np.isinf(scaled_eps)
     if np.any(overflowed_eps):
         affected = overflowed_eps[:, 0]
-        affected_windows = original_windows[affected]
-        if config.method == "zscore":
-            raw_centered = affected_windows - np.mean(affected_windows, axis=1, keepdims=True)
-            raw_scale = np.std(affected_windows, axis=1, keepdims=True)
-        else:
-            raw_min = np.min(affected_windows, axis=1, keepdims=True)
-            raw_centered = affected_windows - raw_min
-            raw_scale = np.max(affected_windows, axis=1, keepdims=True) - raw_min
-        raw_denominator = raw_scale + config.eps
-        raw_denominator = np.where(raw_denominator == 0, 1, raw_denominator)
-        normalized[affected] = raw_centered / raw_denominator
+        row_scale = scale[affected]
+        scaled_numerator = numerator[affected] * row_scale
+        original_denominator = base_denominator[affected] * row_scale + config.eps
+        normalized[affected] = scaled_numerator / original_denominator
     if np.issubdtype(windows.dtype, np.floating):
         return normalized.astype(windows.dtype, copy=False)
     return normalized
