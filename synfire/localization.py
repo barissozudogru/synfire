@@ -90,7 +90,17 @@ def localize_anomalies(
             raise ValueError(f"percentile must be in [0, 100], got {percentile}")
         if scores.size == 0:
             raise ValueError("scores must be non-empty for percentile mode")
-        threshold = float(np.percentile(scores, percentile))
+        # Preserve the original precision on ordinary inputs. For an interval
+        # crossing zero, subtracting the endpoints can exceed the float range.
+        with np.errstate(over="ignore", invalid="ignore"):
+            threshold = float(np.percentile(scores, percentile))
+        if not np.isfinite(threshold):
+            rank = (float(percentile) / 100.0) * (scores.size - 1)
+            lower = int(rank)
+            upper = min(lower + 1, scores.size - 1)
+            ordered = np.partition(scores, (lower, upper))
+            weight = rank - lower
+            threshold = float(ordered[lower]) * (1.0 - weight) + float(ordered[upper]) * weight
     else:
         if isinstance(threshold, bool) or not isinstance(threshold, Real):
             raise ValueError(f"threshold must be a real number, got {threshold!r}")
