@@ -119,13 +119,17 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError(
             f"activations must be 2D with shape (batch, hidden_dim), got ndim={activations.ndim}"
         )
+    if activations.shape[1] == 0:
+        raise ValueError("activations must contain at least one hidden unit")
     if not np.issubdtype(activations.dtype, np.number) or np.issubdtype(
         activations.dtype, np.complexfloating
     ):
         raise ValueError("activations must contain real numeric values")
     if not np.isfinite(activations).all():
         raise ValueError("activations must contain only finite values")
-    return backend.mean(activations**2, axis=1)
+    calculation_dtype = np.result_type(activations.dtype, np.float64)
+    calculation_activations = activations.astype(calculation_dtype, copy=False)
+    return backend.mean(calculation_activations**2, axis=1)
 
 
 def compute_loss(

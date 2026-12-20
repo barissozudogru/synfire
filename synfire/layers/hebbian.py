@@ -74,6 +74,8 @@ def init_hebbian(data: NDArray, config: HebbianConfig) -> HebbianState:
     if data.ndim != 2:
         raise ValueError(f"data must be 2D with shape (batch, features), got ndim={data.ndim}")
     _validate_real_finite(data, "data")
+    if data.shape[1] == 0:
+        raise ValueError("data must contain at least one feature")
     if config.n_prototypes > len(data):
         raise ValueError(
             f"n_prototypes ({config.n_prototypes}) must not exceed the number of "
@@ -148,8 +150,24 @@ def assign(state: HebbianState, x: NDArray) -> NDArray:
     Returns:
         Cluster indices of shape (batch,).
     """
-    dists = _pairwise_sq_distances(x, state.prototypes)
-    return np.argmin(dists, axis=1)
+    x = np.asarray(x)
+    prototypes = np.asarray(state.prototypes)
+    dists = _pairwise_sq_distances(x, prototypes)
+    labels = np.argmin(dists, axis=1)
+
+    # Squared distances can overflow for every prototype even though the
+    # relative distances are well-defined. Rescale those rows by one common
+    # factor before comparing so the nearest prototype is still selected.
+    for row in np.flatnonzero(~np.isfinite(dists).any(axis=1)):
+        scale = max(
+            np.max(np.abs(x[row])),
+            np.max(np.abs(prototypes)),
+            1.0,
+        )
+        difference = x[row] / scale - prototypes / scale
+        scaled_dists = np.sum(difference * difference, axis=1)
+        labels[row] = int(np.argmin(scaled_dists))
+    return labels
 
 
 def distances_to_prototypes(state: HebbianState, x: NDArray) -> NDArray:

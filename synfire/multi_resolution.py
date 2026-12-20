@@ -15,7 +15,7 @@ Example::
 from __future__ import annotations
 
 import logging
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 from numpy.typing import NDArray
@@ -83,7 +83,9 @@ class MultiResolutionPipeline:
                 )
             if any(isinstance(weight, bool) or not isinstance(weight, Real) for weight in weights):
                 raise ValueError("weights must be real numbers")
-            if not all(np.isfinite(weight) for weight in weights):
+            if not all(
+                isinstance(weight, Integral) or np.isfinite(weight) for weight in weights
+            ):
                 raise ValueError("weights must be finite")
             if any(w < 0 for w in weights):
                 raise ValueError("weights must be non-negative")
