@@ -22,6 +22,10 @@ def _make_clustered_data(rng, n_per_cluster=100):
 
 
 class TestHebbianInit:
+    def test_init_rejects_zero_features(self):
+        with pytest.raises(ValueError, match="data must contain at least one feature"):
+            init_hebbian(np.empty((3, 0)), HebbianConfig(n_prototypes=2))
+
     def test_finite_extreme_values_do_not_create_nan_sampling_probabilities(self):
         data = np.array([[1e200], [-1e200], [2e200]], dtype=np.float64)
         config = HebbianConfig(n_prototypes=2, seed=0)

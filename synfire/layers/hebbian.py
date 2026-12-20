@@ -74,6 +74,8 @@ def init_hebbian(data: NDArray, config: HebbianConfig) -> HebbianState:
     if data.ndim != 2:
         raise ValueError(f"data must be 2D with shape (batch, features), got ndim={data.ndim}")
     _validate_real_finite(data, "data")
+    if data.shape[1] == 0:
+        raise ValueError("data must contain at least one feature")
     if config.n_prototypes > len(data):
         raise ValueError(
             f"n_prototypes ({config.n_prototypes}) must not exceed the number of "
