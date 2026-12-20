@@ -130,7 +130,7 @@ def _normalize_batch(arr: NDArray) -> NDArray:
         scale = np.max(np.abs(arr))
         scaled = arr / scale
         return (scaled - scaled.min()) / (scaled.max() - scaled.min())
-    if rng < 1e-12:
+    if rng == 0:
         return np.zeros_like(arr)
     return (arr - arr.min()) / rng
 

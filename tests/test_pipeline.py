@@ -40,6 +40,12 @@ def test_batch_normalization_handles_finite_values_with_overflowing_range():
     np.testing.assert_array_equal(_normalize_batch(values), [0.0, 1.0])
 
 
+def test_batch_normalization_preserves_small_nonconstant_ranges():
+    normalized = _normalize_batch(np.array([0.0, 5e-13]))
+
+    np.testing.assert_allclose(normalized, [0.0, 1.0])
+
+
 class TestPhase0Integration:
     """Integration tests mirroring the Phase 0 validation flow."""
 
