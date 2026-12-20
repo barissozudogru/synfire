@@ -906,6 +906,11 @@ class TestMultiResolutionPipeline:
 
         assert mr._weights == pytest.approx([0.5, 0.5])
 
+    def test_large_integer_weights_normalize(self):
+        mr = MultiResolutionPipeline(window_sizes=[8, 16], weights=[10**1000, 10**1000])
+
+        assert mr._weights == pytest.approx([0.5, 0.5])
+
     def test_weights_length_mismatch_rejected(self):
         with pytest.raises(ValueError, match="weights length"):
             MultiResolutionPipeline(window_sizes=[8, 16, 32], weights=[0.5, 0.5])

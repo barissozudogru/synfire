@@ -34,6 +34,12 @@ def test_transition_matrix_active_rows_are_normalized_exactly():
     np.testing.assert_array_equal(transition.sum(axis=1), [1.0, 1.0])
 
 
+def test_batch_normalization_handles_finite_values_with_overflowing_range():
+    values = np.array([-1e308, 1e308])
+
+    np.testing.assert_array_equal(_normalize_batch(values), [0.0, 1.0])
+
+
 def test_batch_normalization_preserves_small_nonconstant_ranges():
     normalized = _normalize_batch(np.array([0.0, 5e-13]))
 
