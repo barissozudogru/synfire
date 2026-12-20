@@ -538,6 +538,12 @@ def train_layer(
     schedule = config.lr_schedule
     warmup_fraction = config.lr_warmup_fraction
     batch_size = config.batch_size
+    for name, values in (("x_pos", x_pos), ("x_neg", x_neg)):
+        if values.ndim != 2 or values.shape[1] != config.input_dim:
+            raise ValueError(
+                f"{name} must have shape (batch, {config.input_dim}), "
+                f"got {values.shape}"
+            )
     n = len(x_pos)
     if n == 0 or len(x_neg) == 0:
         raise ValueError("x_pos and x_neg must contain at least one sample")
