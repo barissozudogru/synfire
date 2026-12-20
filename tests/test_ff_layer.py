@@ -52,6 +52,13 @@ class TestForwardAndGoodness:
 
         np.testing.assert_allclose(scores, [2.5])
 
+    def test_goodness_promotes_float32_before_squaring(self):
+        activations = np.array([[1e20, 1e20]], dtype=np.float32)
+
+        scores = goodness(activations)
+
+        np.testing.assert_allclose(scores, [1e40])
+
     @pytest.mark.parametrize(
         ("x", "message"),
         [
@@ -112,6 +119,10 @@ class TestForwardAndGoodness:
     def test_goodness_rejects_non_2d_input(self):
         with pytest.raises(ValueError, match=r"activations must be 2D"):
             goodness(np.ones(32))
+
+    def test_goodness_rejects_zero_hidden_units(self):
+        with pytest.raises(ValueError, match="at least one hidden unit"):
+            goodness(np.empty((2, 0)))
 
     @pytest.mark.parametrize("invalid_value", [np.nan, np.inf, -np.inf])
     def test_goodness_rejects_non_finite_input(self, invalid_value):

@@ -47,7 +47,7 @@ def test_unrepresentable_numeric_object_scores_raise_value_error():
 
 def test_unrepresentable_threshold_raises_value_error():
     with pytest.raises(ValueError, match="threshold must be finite"):
-        localize_anomalies([0.0, 1.0], threshold=10**1000)
+        localize_anomalies([0.0, 1.0], threshold=10**10000)
 
 
 @pytest.mark.parametrize(

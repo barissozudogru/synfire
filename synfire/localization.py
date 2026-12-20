@@ -97,7 +97,7 @@ def localize_anomalies(
         try:
             threshold = float(threshold)
         except OverflowError as exc:
-            raise ValueError(f"threshold must be finite, got {threshold}") from exc
+            raise ValueError("threshold must be finite") from exc
 
     if not np.isfinite(threshold):
         raise ValueError(f"threshold must be finite, got {threshold}")
