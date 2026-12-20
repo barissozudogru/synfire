@@ -14,6 +14,7 @@ from synfire.layers.ff_layer import forward, goodness, init_layer, train_layer
 from synfire.pipeline.anomaly import (
     _build_transition_matrix,
     _normalize_batch,
+    _normalize_fixed,
     anomaly_scores,
     anomaly_scores_decomposed,
     fit_anomaly_scaler,
@@ -44,6 +45,14 @@ def test_batch_normalization_preserves_small_nonconstant_ranges():
     normalized = _normalize_batch(np.array([0.0, 5e-13]))
 
     np.testing.assert_allclose(normalized, [0.0, 1.0])
+
+
+def test_fixed_normalization_preserves_small_nonconstant_ranges():
+    values = np.array([0.0, 5e-13])
+
+    normalized = _normalize_fixed(values, arr_min=0.0, arr_range=5e-13)
+
+    np.testing.assert_array_equal(normalized, [0.0, 1.0])
 
 
 class TestPhase0Integration:

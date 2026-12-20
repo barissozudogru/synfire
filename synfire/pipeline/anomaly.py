@@ -112,9 +112,10 @@ def _transition_surprise(
 
 def _normalize_fixed(arr: NDArray, arr_min: float, arr_range: float) -> NDArray:
     """Normalize using pre-computed min/range."""
-    if arr_range < 1e-12:
+    if arr_range <= 0:
         return np.zeros_like(arr)
-    return np.clip((arr - arr_min) / arr_range, 0.0, 1.0)
+    with np.errstate(over="ignore"):
+        return np.clip(arr - arr_min, 0.0, arr_range) / arr_range
 
 
 def _normalize_batch(arr: NDArray) -> NDArray:
