@@ -220,6 +220,21 @@ class TestShuffledPairs:
 
 
 class TestNormalization:
+    @pytest.mark.parametrize(
+        ("method", "expected"),
+        [
+            ("minmax", [[0.0, 1e-312], [0.0, 1.0]]),
+            ("zscore", [[-5e-313, 5e-313], [-1.0, 1.0]]),
+        ],
+    )
+    def test_subnormal_fallback_does_not_process_unaffected_rows(self, method, expected):
+        windows = np.array([[0.0, 1e-320], [-1e308, 1e308]])
+
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            normalized = normalize_windows(windows, NormConfig(method=method))
+
+        np.testing.assert_allclose(normalized, expected, rtol=1e-3, atol=0.0)
+
     def test_complex_windows_rejected(self):
         windows = np.array([[1.0 + 1.0j, 2.0 + 2.0j]])
 

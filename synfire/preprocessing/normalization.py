@@ -68,13 +68,11 @@ def normalize_windows(windows: NDArray, config: NormConfig | None = None) -> NDA
     # rows in the original scale so representable small results are retained.
     overflowed_eps = np.isinf(scaled_eps)
     if np.any(overflowed_eps):
-        scaled_numerator = numerator * scale
-        original_denominator = base_denominator * scale + config.eps
-        normalized = np.where(
-            overflowed_eps,
-            scaled_numerator / np.where(original_denominator == 0, 1, original_denominator),
-            normalized,
-        )
+        affected = overflowed_eps[:, 0]
+        row_scale = scale[affected]
+        scaled_numerator = numerator[affected] * row_scale
+        original_denominator = base_denominator[affected] * row_scale + config.eps
+        normalized[affected] = scaled_numerator / original_denominator
     if np.issubdtype(windows.dtype, np.floating):
         return normalized.astype(windows.dtype, copy=False)
     return normalized
