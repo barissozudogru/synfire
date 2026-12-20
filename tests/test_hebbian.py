@@ -196,6 +196,29 @@ class TestDistances:
 
         np.testing.assert_array_equal(dists, [[0.0]])
 
+    def test_assign_preserves_nearest_prototype_when_distances_overflow(self):
+        prototypes = np.array([[2e200], [1e200]])
+        state = HebbianState(prototypes, HebbianConfig(n_prototypes=2))
+
+        labels = assign(state, np.array([[0.0]]))
+
+        np.testing.assert_array_equal(labels, [1])
+
+    @pytest.mark.skipif(
+        np.finfo(np.longdouble).max <= np.finfo(np.float64).max,
+        reason="longdouble has no wider finite range than float64 on this platform",
+    )
+    def test_assign_preserves_nearest_prototype_for_wide_longdouble(self):
+        prototypes = np.array(
+            [[np.longdouble("2e400")], [np.longdouble("1e400")]],
+            dtype=np.longdouble,
+        )
+        state = HebbianState(prototypes, HebbianConfig(n_prototypes=2))
+
+        labels = assign(state, np.array([[np.longdouble(0)]], dtype=np.longdouble))
+
+        np.testing.assert_array_equal(labels, [1])
+
 
 
 class TestKmeansPlusPlusEdgeCases:
