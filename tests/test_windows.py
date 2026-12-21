@@ -51,6 +51,15 @@ class TestSlidingWindows:
         np.testing.assert_array_equal(windows[0], np.arange(10))
         np.testing.assert_array_equal(windows[1], np.arange(10, 20))
 
+    @pytest.mark.parametrize("series", [np.arange(3), np.arange(6).reshape(3, 2)])
+    def test_oversized_stride_with_single_window(self, series):
+        windows = sliding_windows(series, WindowConfig(window_size=2, stride=10**1000))
+
+        expected = series[:2].reshape(1, -1)
+        assert windows.shape == expected.shape
+        assert windows.dtype == series.dtype
+        np.testing.assert_array_equal(windows, expected)
+
     def test_too_short_raises(self):
         series = np.arange(5, dtype=np.float64)
         cfg = WindowConfig(window_size=10)

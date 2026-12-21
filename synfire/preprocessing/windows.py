@@ -53,7 +53,12 @@ def sliding_windows(series: NDArray, config: WindowConfig | None = None) -> NDAr
             f"Series length {T} too short for window_size={w} and stride={s}"
         )
 
-    indices = np.arange(w)[np.newaxis, :] + np.arange(n_windows)[:, np.newaxis] * s
+    # When only the first window fits, the stride is never used to reach
+    # another window and may exceed NumPy's platform integer range.
+    if n_windows == 1:
+        indices = np.arange(w)[np.newaxis, :]
+    else:
+        indices = np.arange(w)[np.newaxis, :] + np.arange(n_windows)[:, np.newaxis] * s
     windows = series[indices]  # (N, w, C)
     return windows.reshape(n_windows, w * C)
 
