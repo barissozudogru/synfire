@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from numbers import Integral, Real
+from statistics import mean
 
 import numpy as np
 from numpy.typing import NDArray
@@ -138,12 +139,17 @@ def localize_anomalies(
     result = []
     for seg in segments:
         chunk = scores[seg.start_idx : seg.end_idx]
+        # Fall back to exact summation only when the finite inputs overflow the reduction.
+        with np.errstate(over="ignore", invalid="ignore"):
+            mean_score = float(chunk.mean())
+        if not np.isfinite(mean_score):
+            mean_score = mean(float(value) for value in chunk)
         result.append(
             AnomalySegment(
                 start_idx=seg.start_idx,
                 end_idx=seg.end_idx,
                 peak_score=float(chunk.max()),
-                mean_score=float(chunk.mean()),
+                mean_score=mean_score,
             )
         )
 
