@@ -78,6 +78,19 @@ class TestLocalizeAnomaliesFixedThreshold:
         assert seg.peak_score == pytest.approx(2.0)
         assert seg.mean_score == pytest.approx(np.mean([1.0, 2.0, 1.5]))
 
+    def test_finite_segment_mean_does_not_overflow_or_lose_cancellation(self):
+        maximum = np.finfo(float).max
+        tiny = np.finfo(float).tiny
+
+        with np.errstate(over="raise", invalid="raise"):
+            same_sign = localize_anomalies([maximum, maximum], threshold=-maximum)
+            cancellation = localize_anomalies(
+                [maximum, maximum, -maximum, -maximum, tiny], threshold=-maximum
+            )
+
+        assert same_sign[0].mean_score == maximum
+        assert cancellation[0].mean_score == float(tiny) / 5
+
     def test_two_separate_segments(self):
         scores = np.array([0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0], dtype=np.float64)
         segments = localize_anomalies(scores, threshold=0.5)
