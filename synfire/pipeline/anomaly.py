@@ -70,6 +70,11 @@ def _build_transition_matrix(
     labels: NDArray, n_prototypes: int, eps: float = 1e-12
 ) -> NDArray:
     """Build normalized transition probability matrix from label sequence."""
+    labels = np.asarray(labels)
+    if labels.ndim != 1 or not np.issubdtype(labels.dtype, np.integer):
+        raise ValueError("labels must be a one-dimensional integer array")
+    if np.any(labels < 0) or np.any(labels >= n_prototypes):
+        raise ValueError("labels must be in [0, n_prototypes)")
     from_labels = labels[:-1]
     to_labels = labels[1:]
 
