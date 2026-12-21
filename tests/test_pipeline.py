@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -273,7 +275,7 @@ class TestAnomalyScoreDeterminism:
         assert isinstance(fitted_pipeline._anomaly_scaler.goodness_min, float)
         assert isinstance(fitted_pipeline._anomaly_scaler.goodness_range, float)
 
-    @pytest.mark.parametrize("threshold", [np.nan, np.inf, True, "2.0"])
+    @pytest.mark.parametrize("threshold", [np.nan, np.inf, True, "2.0", Fraction(10**10000, 1)])
     def test_anomaly_scoring_rejects_invalid_threshold(
         self, fitted_pipeline, sine_series, threshold
     ):

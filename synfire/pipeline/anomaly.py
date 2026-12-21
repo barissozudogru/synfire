@@ -24,11 +24,13 @@ logger = logging.getLogger(__name__)
 
 def _validate_threshold(threshold: float) -> None:
     """Reject thresholds that would make anomaly components non-numeric."""
-    if (
-        isinstance(threshold, bool)
-        or not isinstance(threshold, Real)
-        or not math.isfinite(threshold)
-    ):
+    if isinstance(threshold, bool) or not isinstance(threshold, Real):
+        raise ValueError("threshold must be a finite real number")
+    try:
+        finite = math.isfinite(threshold)
+    except OverflowError:
+        finite = False
+    if not finite:
         raise ValueError("threshold must be a finite real number")
 
 
