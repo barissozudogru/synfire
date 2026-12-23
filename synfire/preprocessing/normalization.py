@@ -36,7 +36,15 @@ def normalize_windows(windows: NDArray, config: NormConfig | None = None) -> NDA
     # Promote low-precision inputs while calculating statistics so squaring
     # large float32/float16 values cannot overflow before normalization.
     calculation_dtype = np.result_type(windows.dtype, np.float64)
-    calculation_windows = windows.astype(calculation_dtype, copy=False)
+    if np.issubdtype(windows.dtype, np.integer):
+        # Center integers before converting to float so nearby large values
+        # remain distinct. Object arithmetic also avoids overflow across the
+        # full signed integer range.
+        integer_windows = windows.astype(object)
+        row_min = np.min(integer_windows, axis=1, keepdims=True)
+        calculation_windows = (integer_windows - row_min).astype(np.float64)
+    else:
+        calculation_windows = windows.astype(calculation_dtype, copy=False)
     # Scale each row before computing statistics. This keeps reductions and
     # ranges finite even when the original values are near float64's limit.
     scale = np.max(np.abs(calculation_windows), axis=1, keepdims=True)
