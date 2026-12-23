@@ -12,7 +12,9 @@ from synfire.analysis import (
     layer_anomaly_decomposition,
     prototype_utilization,
 )
-from synfire.core.config import FFStackConfig, HebbianConfig, WindowConfig
+from synfire.core.config import FFLayerConfig, FFStackConfig, HebbianConfig, WindowConfig
+from synfire.layers.ff_layer import FFLayerState
+from synfire.layers.ff_stack import FFStackState
 
 
 @pytest.fixture(scope="module")
@@ -174,6 +176,69 @@ class TestActivationStatistics:
             assert np.isfinite(stat.sparsity)
             assert np.isfinite(stat.mean_goodness)
             assert np.isfinite(stat.std_goodness)
+
+    def test_large_finite_activations_keep_goodness_stats_finite(self):
+        cfg = FFLayerConfig(input_dim=4, hidden_dim=4)
+        layer = FFLayerState(W=np.eye(4), b=np.zeros(4), config=cfg)
+        stack = FFStackState(layers=[layer], config=FFStackConfig(layer_dims=(4,)))
+        x = np.array(
+            [
+                [1e154, 1e154, 1e154, 1e154],
+                [5e153, 5e153, 5e153, 5e153],
+                [1e154, 1e154, 1e154, 1e154],
+                [5e153, 5e153, 5e153, 5e153],
+            ],
+            dtype=np.float64,
+        )
+
+        stats = activation_statistics(stack, x)
+        stat = stats[0]
+        assert np.isfinite(stat.mean_activation)
+        assert np.isfinite(stat.std_activation)
+        assert np.isfinite(stat.mean_goodness)
+        assert np.isfinite(stat.std_goodness)
+        assert stat.mean_goodness == pytest.approx(6.25e307, rel=1e-6)
+        assert stat.std_goodness == pytest.approx(3.75e307, rel=1e-6)
+
+    def test_sparse_activations_above_sqrt_dbl_max_keep_goodness_stats_finite(self):
+        cfg = FFLayerConfig(input_dim=4, hidden_dim=4)
+        layer = FFLayerState(W=np.eye(4), b=np.zeros(4), config=cfg)
+        stack = FFStackState(layers=[layer], config=FFStackConfig(layer_dims=(4,)))
+        x = np.array(
+            [
+                [1.5e154, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0],
+            ],
+            dtype=np.float64,
+        )
+
+        stats = activation_statistics(stack, x)
+        stat = stats[0]
+        assert np.isfinite(stat.mean_activation)
+        assert np.isfinite(stat.std_activation)
+        assert np.isfinite(stat.mean_goodness)
+        assert np.isfinite(stat.std_goodness)
+        assert stat.mean_goodness == pytest.approx(2.8125e307, rel=1e-6)
+        assert stat.std_goodness == pytest.approx(2.8125e307, rel=1e-6)
+
+    def test_large_finite_activations_keep_activation_stats_finite(self):
+        cfg = FFLayerConfig(input_dim=4, hidden_dim=4)
+        layer = FFLayerState(W=np.eye(4), b=np.zeros(4), config=cfg)
+        stack = FFStackState(layers=[layer], config=FFStackConfig(layer_dims=(4,)))
+        x = np.array(
+            [
+                [1e308, 5e307, 1e308, 5e307],
+                [1e308, 5e307, 1e308, 5e307],
+            ],
+            dtype=np.float64,
+        )
+
+        stats = activation_statistics(stack, x)
+        stat = stats[0]
+        assert np.isfinite(stat.mean_activation)
+        assert np.isfinite(stat.std_activation)
+        assert stat.mean_activation == pytest.approx(7.5e307, rel=1e-6)
+        assert stat.std_activation == pytest.approx(2.5e307, rel=1e-6)
 
 
 class TestPrototypeUtilization:

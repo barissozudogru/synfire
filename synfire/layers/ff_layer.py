@@ -129,7 +129,24 @@ def goodness(activations: NDArray) -> NDArray:
         raise ValueError("activations must contain only finite values")
     calculation_dtype = np.result_type(activations.dtype, np.float64)
     calculation_activations = activations.astype(calculation_dtype, copy=False)
-    return backend.mean(calculation_activations**2, axis=1)
+    row_max = np.max(np.abs(calculation_activations), axis=1)
+    safe_limit = np.sqrt(np.finfo(calculation_dtype).max / calculation_activations.shape[1]) * 0.5
+    if np.all(row_max <= safe_limit):
+        return backend.mean(calculation_activations**2, axis=1)
+
+    result = np.empty(calculation_activations.shape[0], dtype=calculation_dtype)
+    overflow_mask = row_max > safe_limit
+    if np.any(~overflow_mask):
+        result[~overflow_mask] = backend.mean(
+            calculation_activations[~overflow_mask] ** 2, axis=1
+        )
+    # Scale each overflowing row by its own peak magnitude and multiply back in two steps
+    # so sparse rows above sqrt(DBL_MAX) remain finite whenever their true goodness is finite.
+    sub = calculation_activations[overflow_mask]
+    sub_scale = row_max[overflow_mask, np.newaxis]
+    scaled_mean_sq = backend.mean((sub / sub_scale) ** 2, axis=1)
+    result[overflow_mask] = row_max[overflow_mask] * (scaled_mean_sq * row_max[overflow_mask])
+    return result
 
 
 def compute_loss(
