@@ -65,6 +65,13 @@ def plot_training_loss(
         _, ax = plt.subplots(figsize=(8, 4))
 
     for i, layer_losses in enumerate(history):
+        losses = np.asarray(layer_losses)
+        if not np.issubdtype(losses.dtype, np.number) or np.issubdtype(
+            losses.dtype, np.complexfloating
+        ):
+            raise ValueError(f"history[{i}] must contain real numeric values")
+        if not np.isfinite(losses).all():
+            raise ValueError(f"history[{i}] must contain only finite values")
         ax.plot(layer_losses, label=f"Layer {i + 1}")
 
     ax.set_title(title)

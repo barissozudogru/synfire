@@ -165,3 +165,10 @@ def test_plot_score_decomposition_rejects_non_real_numeric_components(
 
     with pytest.raises(ValueError, match=f"{label} must contain real numeric values"):
         visualization.plot_score_decomposition(decomposed, ax=_Axes())
+
+
+def test_plot_training_loss_rejects_non_finite_values(monkeypatch):
+    monkeypatch.setattr(visualization, "_require_matplotlib", lambda: (None, None))
+
+    with pytest.raises(ValueError, match=r"history\[0\] must contain only finite values"):
+        visualization.plot_training_loss([[0.5, np.nan]], ax=_Axes())
