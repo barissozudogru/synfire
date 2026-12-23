@@ -370,3 +370,11 @@ class TestNormalization:
         normed = normalize_windows(windows, NormConfig(method="zscore"))
 
         np.testing.assert_allclose(normed, [[1.0, -1.0]], rtol=1e-6)
+
+    def test_minmax_preserves_adjacent_large_uint64_values(self):
+        start = 2**63
+        windows = np.array([[start, start + 1]], dtype=np.uint64)
+
+        normed = normalize_windows(windows, NormConfig(method="minmax", eps=0.0))
+
+        np.testing.assert_array_equal(normed, [[0.0, 1.0]])
