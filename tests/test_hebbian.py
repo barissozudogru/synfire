@@ -110,6 +110,17 @@ class TestAssign:
         labels = assign(state, x)
         np.testing.assert_array_equal(labels, [0, 1, 0])
 
+    def test_large_int64_values_keep_nearest_prototype_order(self):
+        base = 2**53
+        state = HebbianState(
+            prototypes=np.array([[base], [base + 3]], dtype=np.int64),
+            config=HebbianConfig(n_prototypes=2),
+        )
+
+        labels = assign(state, np.array([[base + 2]], dtype=np.int64))
+
+        np.testing.assert_array_equal(labels, [1])
+
 
 class TestDistances:
     @pytest.mark.parametrize("array_name", ["x", "prototypes"])
