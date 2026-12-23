@@ -215,3 +215,8 @@ class TestMultiSeedEvaluation:
         labels = np.zeros(10)
         with pytest.raises(ValueError, match="score_index_to_sample"):
             evaluate_multi_seed(sine_series, sine_series, labels, config=small_config, n_seeds=1)
+
+    @pytest.mark.parametrize("invalid_seed", [True, 1.5, "1"])
+    def test_result_rejects_non_integer_seeds(self, invalid_seed):
+        with pytest.raises(ValueError, match="seeds must contain only integers"):
+            EvaluationResult(seeds=[invalid_seed], auc_scores=[0.5])

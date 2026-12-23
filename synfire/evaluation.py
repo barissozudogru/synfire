@@ -105,6 +105,8 @@ class EvaluationResult:
                 "seeds and auc_scores must have the same length, "
                 f"got {len(self.seeds)} and {len(self.auc_scores)}"
             )
+        if any(isinstance(seed, bool) or not isinstance(seed, Integral) for seed in self.seeds):
+            raise ValueError("seeds must contain only integers")
         auc_scores = np.asarray(self.auc_scores)
         if (
             not np.issubdtype(auc_scores.dtype, np.number)
