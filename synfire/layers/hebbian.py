@@ -159,6 +159,33 @@ def assign(state: HebbianState, x: NDArray) -> NDArray:
     """
     x = np.asarray(x)
     prototypes = np.asarray(state.prototypes)
+    if x.ndim != 2:
+        raise ValueError(f"x must be 2D with shape (batch, features), got ndim={x.ndim}")
+    if prototypes.ndim != 2:
+        raise ValueError(
+            "prototypes must be 2D with shape (n_prototypes, features), "
+            f"got ndim={prototypes.ndim}"
+        )
+    if x.shape[1] != prototypes.shape[1]:
+        raise ValueError(
+            "x and prototypes must have the same number of features, "
+            f"got {x.shape[1]} and {prototypes.shape[1]}"
+        )
+    if np.issubdtype(x.dtype, np.integer) and np.issubdtype(
+        prototypes.dtype, np.integer
+    ):
+        # Float64 rounds adjacent int64 values above 2**53, so compare these
+        # distances with Python integers before selecting the nearest prototype.
+        labels = np.empty(len(x), dtype=np.intp)
+        for row, sample in enumerate(x):
+            labels[row] = min(
+                range(len(prototypes)),
+                key=lambda index: sum(
+                    (int(value) - int(prototype)) ** 2
+                    for value, prototype in zip(sample, prototypes[index], strict=True)
+                ),
+            )
+        return labels
     dists = _pairwise_sq_distances(x, prototypes)
     labels = np.argmin(dists, axis=1)
 
