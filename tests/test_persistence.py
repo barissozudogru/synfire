@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pytest
 
@@ -15,6 +17,13 @@ def small_config():
 
 
 class TestPersistence:
+    def test_json_default_converts_longdouble_to_json_native_float(self):
+        from synfire.persistence import _json_default
+
+        encoded = json.dumps(np.longdouble("1.25"), default=_json_default)
+
+        assert encoded == "1.25"
+
     def test_save_load_accepts_numpy_integer_window_config(self, sine_series, tmp_path):
         config = SynfireConfig(
             window=WindowConfig(window_size=np.int64(20), stride=np.int64(1)),

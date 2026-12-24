@@ -29,7 +29,10 @@ from synfire.pipeline.anomaly import AnomalyScaler
 def _json_default(value: object) -> object:
     """Convert NumPy scalar config values to their JSON-native equivalents."""
     if isinstance(value, np.generic):
-        return value.item()
+        native_value = value.item()
+        if isinstance(native_value, np.generic) and isinstance(value, np.floating):
+            return float(value)
+        return native_value
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
