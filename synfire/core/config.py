@@ -43,7 +43,7 @@ class NormConfig:
         if (
             isinstance(self.eps, bool)
             or not isinstance(self.eps, Real)
-            or not math.isfinite(self.eps)
+            or not _is_finite_real(self.eps)
             or self.eps < 0
         ):
             raise ValueError(f"eps must be finite and >= 0, got {self.eps}")

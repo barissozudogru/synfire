@@ -330,6 +330,10 @@ class TestNormalization:
         with pytest.raises(ValueError, match="finite"):
             NormConfig(eps=eps)
 
+    def test_eps_too_large_to_convert_to_float_raises_value_error(self):
+        with pytest.raises(ValueError, match="eps must be finite"):
+            NormConfig(eps=10**1000)
+
     def test_non_numeric_eps_raises_value_error(self):
         with pytest.raises(ValueError, match="eps must be finite"):
             NormConfig(eps="bad")
