@@ -123,6 +123,19 @@ class TestAssign:
 
 
 class TestDistances:
+    def test_distances_preserve_large_integer_precision(self):
+        base = 2**53
+        state = HebbianState(
+            prototypes=np.array([[base], [base + 3]], dtype=np.int64),
+            config=HebbianConfig(n_prototypes=2),
+        )
+
+        distances = distances_to_prototypes(
+            state, np.array([[base + 2]], dtype=np.int64)
+        )
+
+        np.testing.assert_array_equal(distances, [1])
+
     @pytest.mark.parametrize("array_name", ["x", "prototypes"])
     @pytest.mark.parametrize("invalid_value", [np.nan, np.inf, -np.inf])
     def test_pairwise_sq_distances_rejects_non_finite_values(self, array_name, invalid_value):
