@@ -13,7 +13,7 @@ class NumPyBackend:
     """
 
     def relu(self, x: NDArray) -> NDArray:
-        return np.maximum(x, 0)
+        return np.maximum(x, np.zeros((), dtype=x.dtype))
 
     def sigmoid(self, x: NDArray) -> NDArray:
         # Numerically stable sigmoid

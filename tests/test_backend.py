@@ -16,3 +16,12 @@ def test_relu_preserves_large_unsigned_integer_values():
 
     assert result.dtype == values.dtype
     np.testing.assert_array_equal(result, values)
+
+
+def test_relu_preserves_boolean_dtype():
+    values = np.array([False, True], dtype=np.bool_)
+
+    result = backend.relu(values)
+
+    assert result.dtype == values.dtype
+    np.testing.assert_array_equal(result, values)
