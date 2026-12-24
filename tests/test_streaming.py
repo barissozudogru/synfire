@@ -99,6 +99,18 @@ class TestScorePoint:
         assert len(scores) > 0
         assert all(np.isfinite(s) for s in scores)
 
+    def test_large_integer_stream_matches_batch_normalization(self, fitted_pipeline):
+        start = 2**53
+        series = np.arange(start, start + 30, dtype=np.int64)
+        batch_scores = fitted_pipeline.anomaly_scores(series)
+
+        scorer = StreamingScorer(fitted_pipeline)
+        stream_scores = [
+            score for value in series if (score := scorer.score_point(value)) is not None
+        ]
+
+        np.testing.assert_allclose(stream_scores, batch_scores)
+
     def test_consecutive_scores_produced_after_buffer_full(self, fitted_pipeline):
         """After buffer is full, every new point should produce a score."""
         scorer = StreamingScorer(fitted_pipeline)
