@@ -172,3 +172,10 @@ def test_plot_training_loss_rejects_non_finite_values(monkeypatch):
 
     with pytest.raises(ValueError, match=r"history\[0\] must contain only finite values"):
         visualization.plot_training_loss([[0.5, np.nan]], ax=_Axes())
+
+
+def test_plot_training_loss_rejects_multidimensional_layer_history(monkeypatch):
+    monkeypatch.setattr(visualization, "_require_matplotlib", lambda: (None, None))
+
+    with pytest.raises(ValueError, match=r"history\[0\] must be 1D"):
+        visualization.plot_training_loss([[[0.5, 0.4], [0.3, 0.2]]], ax=_Axes())
