@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from synfire import SynfirePipeline
+from synfire.core.config import SynfireConfig, WindowConfig
 
 
 @pytest.fixture(scope="module")
@@ -72,3 +73,10 @@ def test_negative_score_index_is_rejected(fitted):
 def test_fractional_score_index_is_rejected(fitted):
     with pytest.raises(ValueError, match="score_index must be an integer"):
         fitted.score_index_to_sample(1.5)
+
+
+def test_score_mapping_preserves_large_numpy_stride():
+    stride = np.int64(2**62)
+    pipeline = SynfirePipeline(SynfireConfig(window=WindowConfig(stride=stride)))
+
+    assert pipeline.score_index_to_sample(2) == 3 * int(stride)
