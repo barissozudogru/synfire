@@ -208,7 +208,8 @@ class SynfirePipeline:
         if score_index < 0:
             raise ValueError(f"score_index must be >= 0, got {score_index}")
         w = self.config.window
-        return int(score_index) * w.stride + w.stride
+        stride = int(w.stride)
+        return int(score_index) * stride + stride
 
     def score_window_bounds(self, score_index: int) -> tuple[int, int]:
         """Half-open sample range ``[start, end)`` covered by a score.
