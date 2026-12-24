@@ -210,7 +210,51 @@ def distances_to_prototypes(state: HebbianState, x: NDArray) -> NDArray:
     Returns:
         Distances of shape (batch,).
     """
-    dists = _pairwise_sq_distances(x, state.prototypes)
+    x = np.asarray(x)
+    prototypes = np.asarray(state.prototypes)
+    if x.ndim != 2:
+        raise ValueError(f"x must be 2D with shape (batch, features), got ndim={x.ndim}")
+    if prototypes.ndim != 2:
+        raise ValueError(
+            "prototypes must be 2D with shape (n_prototypes, features), "
+            f"got ndim={prototypes.ndim}"
+        )
+    if x.shape[1] != prototypes.shape[1]:
+        raise ValueError(
+            "x and prototypes must have the same number of features, "
+            f"got {x.shape[1]} and {prototypes.shape[1]}"
+        )
+    integer_inputs = np.issubdtype(x.dtype, np.integer) and np.issubdtype(
+        prototypes.dtype, np.integer
+    )
+    precision_limit = 2**53
+
+    def exceeds_float_precision(values: NDArray) -> bool:
+        if np.issubdtype(values.dtype, np.unsignedinteger):
+            return bool(np.any(values > precision_limit))
+        return bool(
+            np.any(values > precision_limit) or np.any(values < -precision_limit)
+        )
+
+    if integer_inputs and (
+        exceeds_float_precision(x) or exceeds_float_precision(prototypes)
+    ):
+        distances = np.empty(len(x), dtype=np.float64)
+        for row, sample in enumerate(x):
+            exact_distance = min(
+                sum(
+                    (int(value) - int(prototype)) ** 2
+                    for value, prototype in zip(sample, candidate, strict=True)
+                )
+                for candidate in prototypes
+            )
+            try:
+                distances[row] = exact_distance
+            except OverflowError:
+                distances[row] = np.inf
+        return distances
+
+    dists = _pairwise_sq_distances(x, prototypes)
     return np.min(dists, axis=1)
 
 
