@@ -163,6 +163,8 @@ def evaluate_multi_seed(
     if base_seed < 0:
         raise ValueError(f"base_seed must be >= 0, got {base_seed}")
 
+    n_seeds = int(n_seeds)
+    base_seed = int(base_seed)
     seeds = list(range(base_seed, base_seed + n_seeds))
     auc_scores = []
 
