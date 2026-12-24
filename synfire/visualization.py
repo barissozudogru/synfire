@@ -66,6 +66,8 @@ def plot_training_loss(
 
     for i, layer_losses in enumerate(history):
         losses = np.asarray(layer_losses)
+        if losses.ndim != 1:
+            raise ValueError(f"history[{i}] must be 1D, got ndim={losses.ndim}")
         if not np.issubdtype(losses.dtype, np.number) or np.issubdtype(
             losses.dtype, np.complexfloating
         ):
