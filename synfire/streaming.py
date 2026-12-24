@@ -105,14 +105,12 @@ class StreamingScorer:
             raise ValueError(
                 f"score_point expects real numeric values, got dtype={raw_arr.dtype}"
             )
-        orig_arr = np.asarray(value, dtype=np.float64)
-
-        if orig_arr.ndim > 1:
+        if raw_arr.ndim > 1:
             raise ValueError(
-                f"score_point expects a scalar or 1-D array, got shape {orig_arr.shape}"
+                f"score_point expects a scalar or 1-D array, got shape {raw_arr.shape}"
             )
 
-        arr = orig_arr.ravel()
+        arr = raw_arr.ravel()
 
         if arr.size == 0:
             raise ValueError("score_point expects a scalar or non-empty 1-D array")
