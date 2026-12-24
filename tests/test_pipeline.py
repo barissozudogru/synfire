@@ -561,6 +561,10 @@ class TestConfigValidation:
         with pytest.raises(ValueError, match="weight_goodness must be finite and >= 0"):
             AnomalyConfig(weight_goodness=weight)
 
+    def test_oversized_integer_weight_rejected_as_invalid_value(self):
+        with pytest.raises(ValueError, match="weight_goodness must be finite and >= 0"):
+            AnomalyConfig(weight_goodness=10**1000)
+
     @pytest.mark.parametrize("weight", [True, "0.2"])
     def test_non_real_weight_rejected(self, weight):
         with pytest.raises(ValueError, match="weight_goodness must be finite and >= 0"):
