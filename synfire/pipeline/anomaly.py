@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 from numpy.typing import NDArray
@@ -70,6 +70,12 @@ def _build_transition_matrix(
     labels: NDArray, n_prototypes: int, eps: float = 1e-12
 ) -> NDArray:
     """Build normalized transition probability matrix from label sequence."""
+    if (
+        isinstance(n_prototypes, bool)
+        or not isinstance(n_prototypes, Integral)
+        or n_prototypes < 1
+    ):
+        raise ValueError("n_prototypes must be a positive integer")
     labels = np.asarray(labels)
     if labels.ndim != 1 or not np.issubdtype(labels.dtype, np.integer):
         raise ValueError("labels must be a one-dimensional integer array")
