@@ -42,6 +42,11 @@ def test_transition_matrix_rejects_labels_outside_prototype_range():
         _build_transition_matrix(np.array([-1, 0]), n_prototypes=2)
 
 
+def test_transition_matrix_rejects_non_integer_prototype_count():
+    with pytest.raises(ValueError, match="n_prototypes must be a positive integer"):
+        _build_transition_matrix(np.array([0, 1]), n_prototypes=2.5)
+
+
 def test_batch_normalization_handles_finite_values_with_overflowing_range():
     values = np.array([-1e308, 1e308])
 
