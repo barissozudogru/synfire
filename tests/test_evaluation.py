@@ -170,6 +170,22 @@ class TestMultiSeedEvaluation:
         assert 0.0 <= result.mean_auc <= 1.0
         assert result.std_auc >= 0.0
 
+    def test_numpy_int64_max_base_seed_does_not_overflow(self, sine_series, small_config):
+        n_windows = (len(sine_series) - 20) // 1 + 1 - 1
+        labels = np.zeros(n_windows)
+        labels[100:120] = 1
+        labels[300:320] = 1
+        seed = np.int64(np.iinfo(np.int64).max)
+
+        with np.errstate(over="raise"):
+            result = evaluate_multi_seed(
+                sine_series, sine_series, labels,
+                config=small_config, n_seeds=1, base_seed=seed,
+            )
+
+        assert result.seeds == [int(seed)]
+        assert np.isfinite(result.auc_scores[0])
+
     def test_multi_seed_varies_hebbian_seed(self, sine_series, small_config):
         """Each seed should produce a different Hebbian configuration."""
         from synfire.evaluation import _config_with_seed
