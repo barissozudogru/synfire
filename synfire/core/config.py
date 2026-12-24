@@ -9,6 +9,13 @@ from numbers import Integral, Real
 from typing import Any, Literal
 
 
+def _is_finite_real(value: Real) -> bool:
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 @dataclass(frozen=True)
 class WindowConfig:
     window_size: int = 25
@@ -311,14 +318,14 @@ class HebbianConfig:
         if (
             isinstance(self.lr, bool)
             or not isinstance(self.lr, Real)
-            or not math.isfinite(self.lr)
+            or not _is_finite_real(self.lr)
             or self.lr <= 0
         ):
             raise ValueError(f"lr must be finite and > 0, got {self.lr}")
         if (
             isinstance(self.inhibition_strength, bool)
             or not isinstance(self.inhibition_strength, Real)
-            or not math.isfinite(self.inhibition_strength)
+            or not _is_finite_real(self.inhibition_strength)
             or self.inhibition_strength < 0
         ):
             raise ValueError(

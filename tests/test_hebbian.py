@@ -55,6 +55,17 @@ class TestHebbianInit:
         with pytest.raises(ValueError, match="lr must be finite and > 0"):
             HebbianConfig(lr=lr)
 
+    @pytest.mark.parametrize(
+        ("field", "message"),
+        [
+            ("lr", "lr must be finite and > 0"),
+            ("inhibition_strength", "inhibition_strength must be finite and >= 0"),
+        ],
+    )
+    def test_oversized_integer_numeric_config_raises_value_error(self, field, message):
+        with pytest.raises(ValueError, match=message):
+            HebbianConfig(**{field: 10**1000})
+
     @pytest.mark.parametrize("inhibition_strength", [np.nan, np.inf, -np.inf])
     def test_non_finite_inhibition_strength_raises(self, inhibition_strength):
         with pytest.raises(ValueError, match="inhibition_strength must be finite and >= 0"):
