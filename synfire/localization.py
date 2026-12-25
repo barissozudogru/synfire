@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil
 from numbers import Integral, Real
 from statistics import mean
 
@@ -84,6 +85,7 @@ def localize_anomalies(
         raise ValueError(f"scores must be 1D, got ndim={scores.ndim}")
     if not np.isfinite(scores).all():
         raise ValueError("scores must contain only finite values")
+    fixed_threshold: Real | None = None
     if percentile is not None:
         if isinstance(percentile, bool) or not isinstance(percentile, Real):
             raise ValueError(f"percentile must be a real number, got {percentile!r}")
@@ -105,6 +107,7 @@ def localize_anomalies(
     else:
         if isinstance(threshold, bool) or not isinstance(threshold, Real):
             raise ValueError(f"threshold must be a real number, got {threshold!r}")
+        fixed_threshold = threshold
         try:
             threshold = float(threshold)
         except OverflowError as exc:
@@ -122,8 +125,34 @@ def localize_anomalies(
     if merge_gap < 0:
         raise ValueError(f"merge_gap must be >= 0, got {merge_gap}")
 
-    # Find contiguous runs where score >= threshold
-    flagged = scores >= threshold
+    # Integer scores can differ even when their float64 representations agree.
+    # A fixed real threshold selects exactly the integers at or above its ceiling.
+    integral_array = np.issubdtype(raw_scores.dtype, np.integer)
+    integral_objects = raw_scores.dtype == object and all(
+        isinstance(value, Integral) for value in raw_scores.flat
+    )
+    if fixed_threshold is not None and (integral_array or integral_objects):
+        if isinstance(fixed_threshold, Integral):
+            boundary = int(fixed_threshold)
+        elif isinstance(fixed_threshold, np.floating):
+            boundary = int(np.ceil(fixed_threshold))
+        else:
+            boundary = ceil(fixed_threshold)
+        if integral_array:
+            limits = np.iinfo(raw_scores.dtype)
+            if boundary <= int(limits.min):
+                flagged = np.ones(scores.shape, dtype=bool)
+            elif boundary > int(limits.max):
+                flagged = np.zeros(scores.shape, dtype=bool)
+            else:
+                flagged = raw_scores >= raw_scores.dtype.type(boundary)
+        else:
+            flagged = np.fromiter(
+                (int(value) >= boundary for value in raw_scores),
+                dtype=bool, count=raw_scores.size,
+            )
+    else:
+        flagged = scores >= threshold
     segments = _find_runs(flagged)
 
     # Apply the duration requirement to actual contiguous flagged runs before
