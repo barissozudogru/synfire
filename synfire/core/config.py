@@ -30,6 +30,9 @@ class WindowConfig:
             raise ValueError(f"window_size must be >= 1, got {self.window_size}")
         if self.stride < 1:
             raise ValueError(f"stride must be >= 1, got {self.stride}")
+        # Use Python integers for arithmetic with accepted NumPy scalar inputs.
+        object.__setattr__(self, "window_size", int(self.window_size))
+        object.__setattr__(self, "stride", int(self.stride))
 
 
 @dataclass(frozen=True)

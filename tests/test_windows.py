@@ -25,6 +25,19 @@ class TestSlidingWindows:
         with pytest.raises(ValueError, match="non-finite values"):
             sliding_windows(series, WindowConfig(window_size=2))
 
+    def test_unsigned_geometry_matches_python_integers(self, sine_series):
+        native = WindowConfig(window_size=20, stride=2)
+        unsigned = WindowConfig(window_size=np.uint64(20), stride=np.uint64(2))
+        with np.errstate(over="raise", invalid="raise"):
+            np.testing.assert_array_equal(
+                sliding_windows(sine_series, unsigned), sliding_windows(sine_series, native)
+            )
+            with pytest.raises(ValueError, match="too short"):
+                sliding_windows(
+                    sine_series,
+                    WindowConfig(window_size=np.uint64(len(sine_series) + 1)),
+                )
+
     def test_univariate_shape(self, sine_series):
         cfg = WindowConfig(window_size=20, stride=1)
         windows = sliding_windows(sine_series, cfg)
