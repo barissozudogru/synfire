@@ -59,6 +59,21 @@ class TestForwardAndGoodness:
 
         np.testing.assert_allclose(scores, [1e40])
 
+    def test_goodness_per_row_scaling_preserves_sparse_above_sqrt_dbl_max(self):
+        activations = np.array(
+            [
+                [1.5e154, 0.0, 0.0, 0.0],
+                [1e154, 1e154, 1e154, 1e154],
+                [0.0, 0.0, 0.0, 0.0],
+            ],
+            dtype=np.float64,
+        )
+
+        scores = goodness(activations)
+
+        assert np.all(np.isfinite(scores))
+        np.testing.assert_allclose(scores, [5.625e307, 1e308, 0.0], rtol=1e-12)
+
     @pytest.mark.parametrize(
         ("x", "message"),
         [

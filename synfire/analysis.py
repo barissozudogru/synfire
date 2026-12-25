@@ -73,6 +73,25 @@ class LayerStats:
     std_goodness: float
 
 
+def _safe_mean_std(values: NDArray) -> tuple[float, float]:
+    """Compute mean and standard deviation without intermediate float64 overflow."""
+    arr = np.asarray(values, dtype=np.float64)
+    if arr.size == 0:
+        return 0.0, 0.0
+
+    scale = float(np.max(np.abs(arr)))
+    if scale == 0.0:
+        return 0.0, 0.0
+    if not math.isfinite(scale):
+        return float(arr.mean()), float(arr.std())
+
+    # Scale to [-1, 1] before reducing so sums and squared deviations stay finite.
+    scaled = arr / scale
+    scaled_mean = float(np.clip(scaled.mean(), -1.0, 1.0))
+    scaled_std = float(min(scaled.std(), 1.0))
+    return scaled_mean * scale, scaled_std * scale
+
+
 def activation_statistics(
     stack: FFStackState,
     x: NDArray,
@@ -102,14 +121,16 @@ def activation_statistics(
     stats = []
     for i, acts in enumerate(activations):
         g = goodness(acts)
+        mean_activation, std_activation = _safe_mean_std(acts)
+        mean_goodness, std_goodness = _safe_mean_std(g)
         stats.append(
             LayerStats(
                 layer_index=i,
-                mean_activation=float(acts.mean()),
-                std_activation=float(acts.std()),
+                mean_activation=mean_activation,
+                std_activation=std_activation,
                 sparsity=float((acts == 0.0).mean()),
-                mean_goodness=float(g.mean()),
-                std_goodness=float(g.std()),
+                mean_goodness=mean_goodness,
+                std_goodness=std_goodness,
             )
         )
     return stats
