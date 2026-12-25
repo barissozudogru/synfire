@@ -70,6 +70,25 @@ class TestLocalizeAnomaliesFixedThreshold:
         assert seg.start_idx == 2
         assert seg.end_idx == 5
 
+    @pytest.mark.parametrize(
+        ("dtype", "base", "threshold"),
+        [
+            (np.int64, 2**53, 2**53 + 1),
+            (np.uint64, 2**53, 2**53 + 1),
+            (np.uint64, 2**64 - 2, 2**64 - 1),
+            (np.uint64, 2**64 - 2, 2**64),
+            (object, 2**53, 2**53 + 1),
+            (np.int64, 2**53 + 3, float(2**53 + 4)),
+        ],
+    )
+    def test_fixed_threshold_preserves_integer_order(self, dtype, base, threshold):
+        scores = np.array([base, base + 1], dtype=dtype)
+        expected = [i for i, value in enumerate(scores) if int(value) >= threshold]
+        segments = localize_anomalies(scores, threshold=threshold)
+        actual = [i for segment in segments
+                  for i in range(segment.start_idx, segment.end_idx)]
+        assert actual == expected
+
     def test_segment_peak_and_mean_scores(self):
         scores = np.array([0.0, 1.0, 2.0, 1.5, 0.0], dtype=np.float64)
         segments = localize_anomalies(scores, threshold=0.5)
