@@ -80,3 +80,13 @@ def test_score_mapping_preserves_large_numpy_stride():
     pipeline = SynfirePipeline(SynfireConfig(window=WindowConfig(stride=stride)))
 
     assert pipeline.score_index_to_sample(2) == 3 * int(stride)
+
+
+def test_score_window_bounds_preserve_large_numpy_geometry():
+    pipeline = SynfirePipeline(
+        SynfireConfig(window=WindowConfig(window_size=np.int64(25), stride=np.int64(2**62)))
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        bounds = pipeline.score_window_bounds(1)
+    assert bounds == (2**63, 2**63 + 25)
+    assert all(type(value) is int for value in bounds)
